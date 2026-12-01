@@ -20,10 +20,11 @@
 # ----------------------------------------------------------------------
 
 # ---- Imports ---------------------------------------------------------
-from zipfile import ZipFile, ZIP_DEFLATED
 from pathlib import Path
 import hashlib
+import shutil
 import json
+import uuid
 import sys
 import io
 import os
@@ -117,43 +118,43 @@ def check_dir(target_path: Path, hash_path: Path, cache: dict) -> None:
     Returns:
         None.
     """
-    buffer = io.BytesIO()
-    hasher = hashlib.new("sha256")
+    print(target_path)
+    self_dir = Path(__file__).resolve().parent
+    sub_dir = self_dir / "cache"
+    zip_path = sub_dir / f"{uuid.uuid4()}"
 
-    with ZipFile(buffer, "w", ZIP_DEFLATED) as zip_file:
-        for file in sorted(target_path.rglob("*")):
-            if file.is_file():
-                zip_file.write(file, arcname=file.relative_to(target_path))
+    shutil.make_archive(zip_path, "zip", target_path)
 
-    buffer.seek(0)
-    chunk = buffer.read(8192)
-    while chunk:
-        hasher.update(chunk)
-        chunk = buffer.read(8192)
+    zip_path = zip_path.with_name(zip_path.name + ".zip")
 
-    dirhash = hasher.hexdigest()
-    print(f"Directory Hash is: {dirhash}")
+    with open(zip_path, "rb") as file:
+        filehash = hashlib.file_digest(file, "sha256")
+    print(f"Directory Hash is: {filehash.hexdigest()}")
 
-    # New dir path provided
+    # New directory path provided
     if str(target_path) not in cache:
         print("Directory has not been checked before; adding to cache.")
-        cache[str(target_path)] = dirhash
+        cache[str(target_path)] = filehash.hexdigest()
 
-    # Dir already exists in cache
+    # Directory already exists in cache
     else:
         old_hash = cache[str(target_path)]
-        if old_hash == dirhash:
+        if old_hash == filehash.hexdigest():
             print("Directory has NOT changed.")
         else:
             print(f"Directory has changed! Previous hash was: {old_hash}")
-            cache[str(target_path)] = dirhash
-            print("The contents or metadata of the directory has been verified to have changed from its past scan. Proceed with caution.")
+            cache[str(target_path)] = filehash.hexdigest()
+            print("The contents or metadata of the directory have been verified to have changed from its past scan. Proceed with caution.")
 
     print("Running the hashcheck tool did not run or execute files and only verified the integrity of the specified file or directory.")
 
     # Save file
     with open(hash_path, "w", encoding="utf-8") as file:
         json.dump(cache, file, indent=4)
+
+    # Remove the zip
+    os.remove(zip_path)
+
 
 
 # ---- Main ------------------------------------------------------------
