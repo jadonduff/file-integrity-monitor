@@ -10,6 +10,7 @@ cache
 test
 
 # ---- Automated testing
+venv
 .venv/
 .pytest_cache/
 tests/results/*

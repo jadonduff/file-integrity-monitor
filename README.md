@@ -2,14 +2,28 @@
 
 A command line tool that establishes the integrity of file(s) using hash values to alert users when file(s) or a directory undergoes changes.
 
+## Website setup
+```bash
+# 1. Build and run the docker container
+docker build -t hash .  
+docker run -it -p 6767:6767 hash
+# 2. Start up the server
+python server.py
+# 3. Open the webserver
+http://127.0.0.1:6767/
+```
+
 ## Automated tests
 
 Use Python 3.14 (the application's documented runtime):
 
 ```bash
-python3.14 -m venv .venv
-.venv/bin/python -m pip install -r requirements-test.txt
-.venv/bin/python tests/run_suite.py
+# python3.14 -m venv .venv
+# .venv/bin/python -m pip install -r requirements-test.txt
+# .venv/bin/python tests/run_suite.py
+docker build -t hash .  
+docker run -it -p 6767:6767 hash
+python tests/run_suite.py
 ```
 
 With that environment activated, `python tests/run_suite.py` also runs the

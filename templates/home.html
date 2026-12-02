@@ -1,0 +1,145 @@
+{% block content %}
+<h2>File Integrity Monitor</h2>
+<div class="card">
+  <p>This website is for the File Integrity Monitor.</p>
+  <!-- <ul> -->
+    <li><b>What folder or directory do you want to monitor?</b></li>
+    <i> Note: This is the Docker container filesystem, not the host filesystem <br></i>
+
+<!-- Two ways to ask for this from the user -->
+ <!-- 1. File upload - does not work for docker container  -->
+  <!-- <form id="f"> -->
+    <!-- <input name="value" required> -->
+    <!-- <button id="find">Find Folder or Directory to Monitor</button> -->
+<button type="button" id="openPicker">Find Folder or Directory to Monitor</button>
+<input type="text" id="selectedPath" name="filepath" readonly placeholder="No file selected">
+
+<dialog id="pickerModal" style="width: 80vw; height: 80vh;">
+  <iframe id="explorerFrame" src="/file-explorer/browse" style="width: 100%; height: 85%; border: 1px solid #ccc;"></iframe>
+  <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center;">
+    <span id="previewLabel">Click a file above to select it</span>
+    <div>
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="button" id="confirmBtn" disabled>Select File</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const modal = document.getElementById('pickerModal');
+const frame = document.getElementById('explorerFrame');
+const previewLabel = document.getElementById('previewLabel');
+const confirmBtn = document.getElementById('confirmBtn');
+const selectedPathInput = document.getElementById('selectedPath');
+
+let pendingSelection = { path: '/', type: 'folder'};
+
+frame.addEventListener('load', () => {
+  const doc = frame.contentDocument;
+
+  // Capture HTMX requests triggered inside flask-file-explorer
+  doc.addEventListener('htmx:beforeRequest', (e) => {
+    // const reqPath = e.detail.pathInfo.requestPath;
+    const reqPath = decodeURIComponent(e.detail.pathInfo.requestPath);
+    const isFolder = reqPath.includes('/browse');
+
+    pendingSelection = { path: reqPath, type: isFolder ? 'folder' : 'file'};
+
+    
+    // Ignore folder-expansion requests; match file view/download requests
+    // if (!reqPath.includes('/browse')) {
+    //   pendingFile = decodeURIComponent(reqPath);
+    previewLabel.textContent = `Selected: (${pendingSelection.type}): ${pendingSelection.path}`;
+    confirmBtn.textContent = isFolder ? 'Select Folder' : 'Select File';
+    confirmBtn.disabled = false;
+    // }
+  });
+});
+
+document.getElementById('openPicker').addEventListener('click', (e) => {
+  e.preventDefault();
+  modal.showModal();
+});
+
+
+
+document.getElementById('cancelBtn').addEventListener('click', () => modal.close());
+
+// const string = "http://localhost:3000/run?" + pendingSelection;
+theresult = null
+async function runthething(lpath, mode) {
+  const res = await fetch('/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      path: lpath
+    })
+  }
+  );
+
+  const data = await res.json();
+  console.log(data);
+  theresult = data;
+  document.getElementById("output").innerHTML = data.realout;
+}
+
+confirmBtn.addEventListener('click', () => {
+  const cleanPath =
+    new URL(pendingSelection.path, window.location.origin).searchParams.get('path') ||
+    pendingSelection.path;
+  selectedPathInput.value = cleanPath;
+  console.log('Confirmed container file/folder:', pendingSelection, cleanPath);
+  runthething(cleanPath, pendingSelection.type)
+  modal.close();
+});
+// fetch(string)
+//   .then(res => res.text())
+//   .then(data => console.log(data))
+//   .catch(err => console.error('Error:', err));
+
+//const res = await fetch(string);
+</script>
+  <!-- </form> -->
+  <!-- <pre id="out"></pre> -->
+
+  <!-- <script>
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      out.textContent = "...";
+      const res = await fetch("/submit", { method: "POST", body: new FormData(f) });
+      out.textContent = await res.text();
+    };
+  </script> -->
+
+  <!-- </ul> -->
+  <!-- <script>
+function openFileDialog() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*'; // optional: restrict file types
+  
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      console.log('Selected file:', file.name, file.size, file.type);
+    }
+  };
+
+  document.body.appendChild(input);
+  input.click(); // triggers the native file dialog
+}
+
+// Example: call from a button
+upload = document.querySelector('button[id="find"]');
+// .addEventListener('click', openFileDialog);
+upload.addEventListener('click', function () {
+  // Your custom logic here
+  openFileDialog();
+  console.log('File opened!');
+});
+</script> -->
+  <p>Here is the output:<br><span id="output"></span></p>
+
+  <p class="muted">Run locally only; do not expose to the internet.</p>
+</div>
+{% endblock %}
