@@ -25,80 +25,40 @@
   </div>
 </dialog>
 
+
+<br>
+<p>Enable Binwalk Entropy Analysis (if installed) and store its output</p>
+<input type="checkbox" id="myBox">
 <script>
-const modal = document.getElementById('pickerModal');
-const frame = document.getElementById('explorerFrame');
-const previewLabel = document.getElementById('previewLabel');
-const confirmBtn = document.getElementById('confirmBtn');
-const selectedPathInput = document.getElementById('selectedPath');
+  const analyzeBox = document.getElementById('myBox');
+  
 
-let pendingSelection = { path: '/', type: 'folder'};
-
-frame.addEventListener('load', () => {
-  const doc = frame.contentDocument;
-
-  // Capture HTMX requests triggered inside flask-file-explorer
-  doc.addEventListener('htmx:beforeRequest', (e) => {
-    // const reqPath = e.detail.pathInfo.requestPath;
-    const reqPath = decodeURIComponent(e.detail.pathInfo.requestPath);
-    const isFolder = reqPath.includes('/browse');
-
-    pendingSelection = { path: reqPath, type: isFolder ? 'folder' : 'file'};
-
-    
-    // Ignore folder-expansion requests; match file view/download requests
-    // if (!reqPath.includes('/browse')) {
-    //   pendingFile = decodeURIComponent(reqPath);
-    previewLabel.textContent = `Selected: (${pendingSelection.type}): ${pendingSelection.path}`;
-    confirmBtn.textContent = isFolder ? 'Select Folder' : 'Select File';
-    confirmBtn.disabled = false;
-    // }
+  analyzeBox.addEventListener('change', () => {
+    if (analyzeBox.checked) {
+      console.log('1 checked');
+    } else {
+      console.log('1 unchecked');
+    }
   });
-});
 
-document.getElementById('openPicker').addEventListener('click', (e) => {
-  e.preventDefault();
-  modal.showModal();
-});
-
-
-
-document.getElementById('cancelBtn').addEventListener('click', () => modal.close());
-
-// const string = "http://localhost:3000/run?" + pendingSelection;
-theresult = null
-async function runthething(lpath, mode) {
-  const res = await fetch('/run', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json'},
-    body: JSON.stringify({
-      path: lpath
-    })
-  }
-  );
-
-  const data = await res.json();
-  console.log(data);
-  theresult = data;
-  document.getElementById("output").innerHTML = data.realout;
-}
-
-confirmBtn.addEventListener('click', () => {
-  const cleanPath =
-    new URL(pendingSelection.path, window.location.origin).searchParams.get('path') ||
-    pendingSelection.path;
-  selectedPathInput.value = cleanPath;
-  console.log('Confirmed container file/folder:', pendingSelection, cleanPath);
-  runthething(cleanPath, pendingSelection.type)
-  modal.close();
-});
-// fetch(string)
-//   .then(res => res.text())
-//   .then(data => console.log(data))
-//   .catch(err => console.error('Error:', err));
-
-//const res = await fetch(string);
+  
 </script>
+<br>
+<p>Enable Encryption Detection (signatures, chi-square, NIST tests, CUSUM change points, compressibility) and store the result</p>
+<input type="checkbox" id="myBox2">
+<script>
+  const encryptionBox = document.getElementById('myBox2');
+  encryptionBox.addEventListener('change', () => {
+    if (encryptionBox.checked) {
+      console.log('2 checked');
+    } else {
+      console.log('2 unchecked');
+    }
+  });
+</script>
+
+<br>
+<button type="button" id="runButton" disabled>Run</button>
   <!-- </form> -->
   <!-- <pre id="out"></pre> -->
 
@@ -143,3 +103,89 @@ upload.addEventListener('click', function () {
   <p class="muted">Run locally only; do not expose to the internet.</p>
 </div>
 {% endblock %}
+<script>
+const modal = document.getElementById('pickerModal');
+const frame = document.getElementById('explorerFrame');
+const previewLabel = document.getElementById('previewLabel');
+const confirmBtn = document.getElementById('confirmBtn');
+const selectedPathInput = document.getElementById('selectedPath');
+const runBtn = document.getElementById('runButton');
+
+let pendingSelection = { path: '/', type: 'folder'};
+
+frame.addEventListener('load', () => {
+  const doc = frame.contentDocument;
+
+  // Capture HTMX requests triggered inside flask-file-explorer
+  doc.addEventListener('htmx:beforeRequest', (e) => {
+    // const reqPath = e.detail.pathInfo.requestPath;
+    const reqPath = decodeURIComponent(e.detail.pathInfo.requestPath);
+    const isFolder = reqPath.includes('/browse');
+
+    pendingSelection = { path: reqPath, type: isFolder ? 'folder' : 'file'};
+
+    
+    // Ignore folder-expansion requests; match file view/download requests
+    // if (!reqPath.includes('/browse')) {
+    //   pendingFile = decodeURIComponent(reqPath);
+    previewLabel.textContent = `Selected: (${pendingSelection.type}): ${pendingSelection.path}`;
+    confirmBtn.textContent = isFolder ? 'Select Folder' : 'Select File';
+    confirmBtn.disabled = false;
+    // }
+  });
+});
+
+document.getElementById('openPicker').addEventListener('click', (e) => {
+  e.preventDefault();
+  modal.showModal();
+});
+
+
+
+document.getElementById('cancelBtn').addEventListener('click', () => modal.close());
+
+// const string = "http://localhost:3000/run?" + pendingSelection;
+theresult = null
+async function runthething(lpath, mode) {
+  const res = await fetch('/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      path: lpath,
+      'AnalyzeOpt':analyzeBox.checked,
+      'EncryptionOpt':encryptionBox.checked
+    })
+  }
+  );
+  // console.log(res.body);
+  const data = await res.json();
+  console.log(data);
+  theresult = data;
+  document.getElementById("output").innerHTML = data.realout.replace(/(?:\r\n|\r|\n)/g, '<br>');
+}
+
+cleanPath = null;
+confirmBtn.addEventListener('click', () => {
+  cleanPath =
+    new URL(pendingSelection.path, window.location.origin).searchParams.get('path') ||
+    pendingSelection.path;
+  selectedPathInput.value = cleanPath;
+  console.log('Confirmed container file/folder:', pendingSelection, cleanPath);
+  // runthething(cleanPath, pendingSelection.type)
+  modal.close();
+  //enable run button
+  runBtn.disabled = false;
+});
+
+
+runBtn.addEventListener('click', () => {
+  runthething(cleanPath, pendingSelection.type);
+});
+
+// fetch(string)
+//   .then(res => res.text())
+//   .then(data => console.log(data))
+//   .catch(err => console.error('Error:', err));
+
+//const res = await fetch(string);
+</script>

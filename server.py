@@ -21,6 +21,10 @@ def home():
 def runhash():
     data = request.get_json()
     filepath = data.get('path')
+    analyze = data.get('AnalyzeOpt')
+    encrypt = data.get('EncryptionOpt')
+    print(analyze, encrypt)
+    # print(data)
     # name = request.args.get('name', '').strip()
     if filepath[0] == '/':
         filepath = filepath[1:]
@@ -31,11 +35,20 @@ def runhash():
 
     result = subprocess.run(["ls", "-la"], capture_output=True, text=True)
     print(result.stdout)
+    if ((not analyze) and (not encrypt)):
+        real = subprocess.run(["python", "hashcheck.py", filepath], capture_output=True, text=True)
+        print(real.stdout)
+    elif ((analyze) and (not encrypt)):
+        real = subprocess.run(["python", "hashcheck.py", filepath, "--analyze"], capture_output=True, text=True)
+        print(real.stdout)
+    elif ((not analyze) and (encrypt)):
+        real = subprocess.run(["python", "hashcheck.py", filepath, "--detect-encryption"], capture_output=True, text=True)
+        print(real.stdout)
+    else:
+        real = subprocess.run(["python", "hashcheck.py", filepath, "--analyze", "--detect-encryption"], capture_output=True, text=True)
+        print(real.stdout)
 
-    real = subprocess.run(["python", "hashcheck.py", filepath], capture_output=True, text=True)
-    print(real.stdout)
-
-    return jsonify({'fp':filepath, 'out': result.stdout, 'realout': real.stdout})
+    return jsonify({'fp':filepath, 'out': result.stdout, 'realout': real.stdout, 'data':data})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=6767, debug=True)
