@@ -59,3 +59,30 @@ def test_unreadable_file_reports_permission_error(monitor, sample_file):
         assert monitor.cache() == {}
     finally:
         sample_file.chmod(original_mode)
+
+
+@pytest.mark.parametrize("flags", [("--analyze",), ("--detect-encryption",), ("--analyze", "--detect-encryption")])
+def test_flags_are_accepted_before_or_after_the_path(monitor, sample_file, flags):
+    assert "File has not been checked before" in monitor.scan(sample_file, *flags)
+    assert "File has NOT changed." in monitor.scan(*flags, sample_file)
+
+
+def test_repeated_flag_is_accepted(monitor, sample_file):
+    assert "File has not been checked before" in monitor.scan(sample_file, "--analyze", "--analyze")
+
+
+@pytest.mark.parametrize("args,count", [(("--analyze",), 0), (("one", "two", "--detect-encryption"), 2)])
+def test_flags_do_not_count_as_arguments(monitor, args, count):
+    result = monitor.run(*args)
+    assert result.returncode == 0
+    assert f"You passed {count} arguments while only 1 is accepted." in result.stdout
+
+
+def test_usage_lists_the_flags(monitor):
+    assert "[--analyze] [--detect-encryption]" in monitor.run().stdout
+    assert "[--analyze] [--detect-encryption]" in monitor.run(monitor.work / "missing").stdout
+
+
+def test_flags_are_not_treated_as_paths(monitor, sample_file):
+    monitor.scan(sample_file, "--analyze", "--detect-encryption")
+    assert set(monitor.cache()) == {str(sample_file)}
